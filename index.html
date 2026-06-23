@@ -1,0 +1,1862 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Mori Social 模擬社群</title>
+  <style>
+    :root{
+      --bg:#f7f4ef;
+      --card:#fffdf9;
+      --ink:#2d2926;
+      --muted:#847d73;
+      --line:#e7ded2;
+      --brand:#7f9b82;
+      --brand-2:#bca98f;
+      --soft:#eee8de;
+      --danger:#b15c57;
+      --ok:#38a169;
+      --shadow:0 16px 40px rgba(58,44,28,.11);
+      --radius:22px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      min-height:100vh;
+      overflow-x:hidden;
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC","PingFang TC",Arial,sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(127,155,130,.18), transparent 34%),
+        radial-gradient(circle at bottom right, rgba(188,169,143,.18), transparent 40%),
+        var(--bg);
+      color:var(--ink);
+    }
+    button,input,textarea,select{font:inherit}
+    button{
+      border:0;
+      background:var(--brand);
+      color:white;
+      border-radius:999px;
+      padding:10px 14px;
+      cursor:pointer;
+      min-height:42px;
+      touch-action:manipulation;
+      box-shadow:0 8px 16px rgba(127,155,130,.18);
+    }
+    button:active{transform:translateY(1px)}
+    button.ghost{
+      background:var(--soft);
+      color:var(--ink);
+      box-shadow:none;
+    }
+    button.subtle{
+      background:transparent;
+      color:var(--muted);
+      box-shadow:none;
+      padding:6px 8px;
+      min-height:34px;
+    }
+    button.danger{background:var(--danger)}
+    input,textarea,select{
+      width:100%;
+      border:1px solid var(--line);
+      background:#fff;
+      border-radius:16px;
+      padding:12px 14px;
+      outline:none;
+      color:var(--ink);
+    }
+    textarea{min-height:96px;resize:vertical;line-height:1.55}
+    input:focus,textarea:focus,select:focus{
+      border-color:var(--brand);
+      box-shadow:0 0 0 4px rgba(127,155,130,.13);
+    }
+    label{font-size:12px;color:var(--muted);display:block;margin:12px 0 6px}
+    .app{
+      width:min(100%,480px);
+      margin:0 auto;
+      min-height:100vh;
+      padding-bottom:92px;
+      position:relative;
+      background:rgba(247,244,239,.78);
+      backdrop-filter:blur(8px);
+      border-inline:1px solid rgba(231,222,210,.7);
+    }
+    .topbar{
+      position:sticky;
+      top:0;
+      z-index:10;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      padding:14px 14px 10px;
+      background:rgba(247,244,239,.92);
+      backdrop-filter:blur(16px);
+      border-bottom:1px solid rgba(231,222,210,.65);
+    }
+    .brand{
+      font-family:Georgia,"Times New Roman",serif;
+      font-size:24px;
+      letter-spacing:.2px;
+      display:flex;
+      align-items:center;
+      gap:8px;
+    }
+    .brand:before{
+      content:"";
+      width:11px;
+      height:11px;
+      border-radius:50%;
+      background:var(--brand);
+      display:block;
+      box-shadow:14px 0 0 var(--brand-2);
+    }
+    .dm-badge{
+      display:inline-grid;
+      place-items:center;
+      min-width:26px;
+      height:26px;
+      border-radius:999px;
+      background:#fff;
+      color:var(--ink);
+      border:1px solid var(--line);
+      font-weight:800;
+      font-size:12px;
+      margin-left:6px;
+    }
+    .profile-card{
+      margin:14px;
+      padding:16px;
+      background:var(--card);
+      border:1px solid var(--line);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+    }
+    .profile-main{
+      display:grid;
+      grid-template-columns:76px 1fr;
+      gap:14px;
+      align-items:center;
+    }
+    .avatar{
+      width:74px;
+      height:74px;
+      border-radius:50%;
+      object-fit:cover;
+      border:3px solid #fff;
+      box-shadow:0 0 0 1px var(--line), 0 10px 24px rgba(0,0,0,.08);
+      background:var(--soft);
+    }
+    .avatar.small{width:38px;height:38px;border-width:2px}
+    .avatar.tiny{width:28px;height:28px;border-width:1px}
+    .handle{
+      display:flex;
+      align-items:center;
+      gap:6px;
+      font-weight:800;
+      font-size:18px;
+      min-width:0;
+    }
+    .verified{
+      display:inline-grid;
+      place-items:center;
+      width:19px;
+      height:19px;
+      border-radius:50%;
+      background:var(--ok);
+      color:#fff;
+      font-size:13px;
+      line-height:1;
+      flex:0 0 auto;
+    }
+    .bio{color:var(--muted);font-size:13px;margin-top:3px;line-height:1.45}
+    .stats{
+      display:grid;
+      grid-template-columns:repeat(3,1fr);
+      gap:8px;
+      margin-top:14px;
+    }
+    .stat{
+      background:var(--soft);
+      border-radius:18px;
+      padding:10px 8px;
+      text-align:center;
+    }
+    .stat b{display:block;font-size:17px}
+    .stat span{font-size:12px;color:var(--muted)}
+    .stories{
+      padding:0 10px 14px;
+      overflow-x:auto;
+      display:flex;
+      gap:10px;
+      scrollbar-width:none;
+    }
+    .stories::-webkit-scrollbar{display:none}
+    .story{
+      flex:0 0 76px;
+      text-align:center;
+      cursor:pointer;
+    }
+    .story-ring{
+      width:68px;
+      height:68px;
+      margin:auto;
+      border-radius:50%;
+      padding:3px;
+      background:linear-gradient(135deg,var(--brand),var(--brand-2),#d8cfc0);
+      position:relative;
+    }
+    .story-ring img{
+      width:100%;
+      height:100%;
+      border-radius:50%;
+      object-fit:cover;
+      border:3px solid var(--card);
+      background:var(--soft);
+    }
+    .story-name{
+      display:block;
+      font-size:11px;
+      color:var(--muted);
+      margin-top:5px;
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+    }
+    .section-title{
+      padding:4px 14px 9px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      color:var(--muted);
+      font-size:13px;
+    }
+    .feed,.forum-list,.inbox-list{padding:0 14px 14px}
+    .post,.thread,.message{
+      background:var(--card);
+      border:1px solid var(--line);
+      border-radius:var(--radius);
+      margin-bottom:16px;
+      overflow:hidden;
+      box-shadow:var(--shadow);
+    }
+    .post-head,.thread-head,.message{
+      padding:12px;
+    }
+    .post-head{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      justify-content:space-between;
+    }
+    .post-author{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      min-width:0;
+    }
+    .post-author .meta{min-width:0}
+    .post-author b{display:flex;align-items:center;gap:5px;font-size:14px}
+    .post-author span{display:block;font-size:12px;color:var(--muted)}
+    .post-img{
+      width:100%;
+      display:block;
+      aspect-ratio:1/1;
+      object-fit:cover;
+      background:var(--soft);
+    }
+    .post-body{padding:12px}
+    .actions{
+      display:flex;
+      align-items:center;
+      gap:8px;
+      margin-bottom:8px;
+    }
+    .smile-btn{
+      background:#fff;
+      color:var(--ink);
+      border:1px solid var(--line);
+      box-shadow:none;
+      font-size:19px;
+      min-width:46px;
+    }
+    .count{font-weight:800}
+    .caption{line-height:1.55;font-size:14px;margin:8px 0}
+    .caption b{margin-right:5px}
+    .comments{
+      display:grid;
+      gap:7px;
+      margin:9px 0;
+      max-height:260px;
+      overflow:auto;
+      padding-right:2px;
+    }
+    .comment{
+      background:rgba(238,232,222,.7);
+      border:1px solid rgba(231,222,210,.8);
+      border-radius:14px;
+      padding:8px 10px;
+      font-size:13px;
+      line-height:1.45;
+    }
+    .comment b{margin-right:5px}
+    .comment small{color:var(--muted)}
+    .comment-form{
+      display:grid;
+      grid-template-columns:1fr auto;
+      gap:8px;
+      align-items:center;
+      margin-top:8px;
+    }
+    .comment-form input{border-radius:999px;padding:11px 13px}
+    .tabs{
+      position:fixed;
+      left:50%;
+      transform:translateX(-50%);
+      bottom:0;
+      z-index:20;
+      width:min(100%,480px);
+      display:grid;
+      grid-template-columns:repeat(5,1fr);
+      background:rgba(255,253,249,.96);
+      border-top:1px solid var(--line);
+      padding:8px 8px calc(8px + env(safe-area-inset-bottom));
+      box-shadow:0 -12px 28px rgba(0,0,0,.07);
+    }
+    .tab{
+      min-height:52px;
+      background:transparent;
+      color:var(--muted);
+      box-shadow:none;
+      border-radius:18px;
+      display:grid;
+      gap:2px;
+      place-items:center;
+      padding:4px;
+      font-size:11px;
+    }
+    .tab .ico{font-size:20px;line-height:1}
+    .tab.active{
+      color:white;
+      background:var(--brand);
+    }
+    .screen{display:none}
+    .screen.active{display:block}
+    .empty{
+      margin:18px 14px;
+      padding:24px 16px;
+      text-align:center;
+      color:var(--muted);
+      background:var(--card);
+      border:1px dashed var(--line);
+      border-radius:var(--radius);
+    }
+    .modal{
+      position:fixed;
+      inset:0;
+      z-index:40;
+      background:rgba(35,31,27,.42);
+      display:none;
+      align-items:flex-end;
+      justify-content:center;
+      padding:14px;
+    }
+    .modal.show{display:flex}
+    .sheet{
+      width:min(100%,480px);
+      max-height:90vh;
+      overflow:auto;
+      background:var(--card);
+      border-radius:28px 28px 22px 22px;
+      border:1px solid var(--line);
+      box-shadow:0 24px 70px rgba(0,0,0,.22);
+      padding:16px;
+    }
+    .sheet-head{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      margin-bottom:10px;
+    }
+    .sheet-head h2,.admin-head h2{
+      margin:0;
+      font-size:18px;
+      font-family:Georgia,"Times New Roman",serif;
+    }
+    .upload-tabs{
+      display:grid;
+      grid-template-columns:repeat(3,1fr);
+      gap:8px;
+      margin:8px 0 12px;
+    }
+    .upload-tabs button.active{background:var(--ink)}
+    .preview{
+      width:100%;
+      aspect-ratio:4/3;
+      border-radius:20px;
+      border:1px dashed var(--line);
+      background:var(--soft);
+      object-fit:cover;
+      display:none;
+      margin-top:10px;
+    }
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .admin-drawer{
+      position:fixed;
+      z-index:55;
+      top:0;
+      right:0;
+      width:min(92vw,420px);
+      height:100vh;
+      background:var(--card);
+      border-left:1px solid var(--line);
+      box-shadow:-20px 0 50px rgba(0,0,0,.17);
+      transform:translateX(100%);
+      transition:.25s ease;
+      display:flex;
+      color:var(--ink);
+    }
+    .admin-drawer.open{transform:translateX(0)}
+    .admin-handle{
+      width:44px;
+      flex:0 0 44px;
+      min-height:160px;
+      align-self:center;
+      border-radius:18px 0 0 18px;
+      background:var(--ink);
+      color:#fff;
+      writing-mode:vertical-rl;
+      display:grid;
+      place-items:center;
+      letter-spacing:4px;
+      font-weight:800;
+      cursor:pointer;
+      box-shadow:-8px 8px 18px rgba(0,0,0,.12);
+      user-select:none;
+    }
+    .admin-handle{display:none}
+    .admin-content{
+      flex:1;
+      overflow:auto;
+      padding:18px 16px 32px;
+    }
+    .admin-head{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      margin-bottom:12px;
+    }
+    .admin-box{
+      border:1px solid var(--line);
+      border-radius:20px;
+      padding:12px;
+      margin:12px 0;
+      background:#fffaf2;
+    }
+    .hint{font-size:12px;color:var(--muted);line-height:1.55}
+    .forum-hero{
+      margin:14px;
+      padding:16px;
+      border-radius:var(--radius);
+      border:1px solid var(--line);
+      background:linear-gradient(145deg,#fffdf9,#f1ede4);
+      box-shadow:var(--shadow);
+    }
+    .forum-hero h1{
+      margin:0 0 6px;
+      font-family:Georgia,"Times New Roman",serif;
+      font-size:22px;
+    }
+    .forum-hero p{margin:0;color:var(--muted);font-size:13px;line-height:1.55}
+    .thread{
+      padding:0;
+    }
+    .thread-head{
+      border-bottom:1px solid var(--line);
+      background:#fffaf2;
+    }
+    .thread-title{
+      margin:0;
+      font-family:Georgia,"Times New Roman",serif;
+      font-size:18px;
+      line-height:1.35;
+    }
+    .thread-meta{
+      color:var(--muted);
+      font-size:12px;
+      margin-top:6px;
+    }
+    .thread-body{
+      padding:13px 12px;
+      line-height:1.65;
+      font-size:14px;
+    }
+    .thread-body img{
+      width:100%;
+      border-radius:18px;
+      margin:10px 0;
+      display:block;
+      max-height:360px;
+      object-fit:cover;
+      border:1px solid var(--line);
+    }
+    .abstract{
+      border-left:4px solid var(--brand);
+      padding:9px 10px;
+      background:rgba(127,155,130,.09);
+      border-radius:0 14px 14px 0;
+      margin:10px 0;
+      color:#49433d;
+    }
+    .replies{padding:0 12px 12px;display:grid;gap:8px}
+    .reply{
+      border:1px solid var(--line);
+      border-radius:16px;
+      padding:9px 10px;
+      background:#fff;
+      font-size:13px;
+      line-height:1.5;
+    }
+    .reply b{display:block;margin-bottom:3px}
+    .message{
+      display:flex;
+      gap:10px;
+      align-items:flex-start;
+    }
+    .message-body{flex:1;min-width:0}
+    .message-body b{display:flex;align-items:center;justify-content:space-between;font-size:14px}
+    .message-body p{margin:5px 0 0;color:var(--muted);font-size:13px;line-height:1.45}
+    .unread-dot{
+      width:10px;
+      height:10px;
+      background:var(--brand);
+      border-radius:50%;
+      flex:0 0 auto;
+    }
+    .story-view{
+      background:#171512;
+      color:white;
+      border-radius:26px;
+      overflow:hidden;
+      padding:0;
+      max-height:92vh;
+    }
+    .story-canvas-wrap{
+      position:relative;
+      width:100%;
+      background:#000;
+      touch-action:none;
+    }
+    #storyImage{
+      width:100%;
+      max-height:68vh;
+      display:block;
+      object-fit:contain;
+      background:#000;
+    }
+    #drawCanvas{
+      position:absolute;
+      inset:0;
+      width:100%;
+      height:100%;
+      cursor:crosshair;
+      touch-action:none;
+    }
+    .story-tools{
+      padding:10px;
+      display:grid;
+      grid-template-columns:1fr auto auto;
+      gap:8px;
+      background:#171512;
+    }
+    .story-tools input[type="color"]{
+      height:42px;
+      border:0;
+      padding:3px;
+      border-radius:14px;
+    }
+    .story-replies{
+      padding:10px;
+      max-height:150px;
+      overflow:auto;
+      display:grid;
+      gap:6px;
+      background:#211d18;
+    }
+    .story-replies div{
+      background:rgba(255,255,255,.09);
+      border-radius:14px;
+      padding:7px 9px;
+      font-size:13px;
+    }
+
+    .post-delete-btn,
+    .story-delete-btn{
+      background:rgba(177,92,87,.1);
+      color:var(--danger);
+      box-shadow:none;
+      border:1px solid rgba(177,92,87,.22);
+      padding:8px 10px;
+      min-height:36px;
+      border-radius:999px;
+      font-size:12px;
+    }
+    .story-edit-wrap{
+      display:none;
+      position:relative;
+      width:100%;
+      margin-top:10px;
+      border-radius:20px;
+      overflow:hidden;
+      background:#111;
+      border:1px solid var(--line);
+      touch-action:none;
+    }
+    .story-edit-wrap.show{display:block}
+    #storyEditImage{
+      display:block;
+      width:100%;
+      max-height:58vh;
+      object-fit:contain;
+      background:#111;
+    }
+    #storyEditCanvas{
+      position:absolute;
+      inset:0;
+      width:100%;
+      height:100%;
+      touch-action:none;
+      cursor:crosshair;
+    }
+    .edit-tools{
+      display:none;
+      grid-template-columns:1fr 1fr 1fr;
+      gap:8px;
+      margin-top:8px;
+      align-items:center;
+    }
+    .edit-tools.show{display:grid}
+    .edit-tools input[type="color"]{
+      height:42px;
+      border:0;
+      padding:3px;
+      border-radius:14px;
+    }
+
+    .toast{
+      position:fixed;
+      left:50%;
+      bottom:86px;
+      transform:translateX(-50%) translateY(20px);
+      width:max-content;
+      max-width:min(90vw,420px);
+      background:var(--ink);
+      color:white;
+      padding:10px 14px;
+      border-radius:999px;
+      opacity:0;
+      pointer-events:none;
+      z-index:80;
+      transition:.2s ease;
+      font-size:13px;
+    }
+    .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+    .chiprow{display:flex;gap:8px;overflow:auto;padding:2px 0 8px}
+    .chip{
+      flex:0 0 auto;
+      background:var(--soft);
+      color:var(--ink);
+      border-radius:999px;
+      padding:8px 12px;
+      font-size:12px;
+      cursor:pointer;
+    }
+    .switchline{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      padding:10px 0;
+      border-bottom:1px solid var(--line);
+    }
+    .switchline:last-child{border-bottom:0}
+    .switch{
+      width:48px;height:28px;border-radius:999px;background:var(--soft);position:relative;cursor:pointer;flex:0 0 auto;
+      border:1px solid var(--line);
+    }
+    .switch:after{
+      content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;background:white;border-radius:50%;box-shadow:0 2px 6px rgba(0,0,0,.15);transition:.2s;
+    }
+    .switch.on{background:var(--brand)}
+    .switch.on:after{left:23px}
+    .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+    @media (max-width:360px){
+      .profile-main{grid-template-columns:62px 1fr}
+      .avatar{width:60px;height:60px}
+      .tabs{padding-left:4px;padding-right:4px}
+      .tab{font-size:10px}
+      .row{grid-template-columns:1fr}
+    }
+  </style>
+</head>
+<body>
+  <main class="app" id="app">
+    <header class="topbar">
+      <div class="brand">Mori Social</div>
+      <button class="ghost" id="topDmBtn" type="button">私訊 <span class="dm-badge" id="topUnread">0</span></button>
+    </header>
+
+    <section id="homeScreen" class="screen active" aria-label="主頁">
+      <div class="profile-card">
+        <div class="profile-main">
+          <img class="avatar" id="profileAvatar" alt="大頭貼" />
+          <div>
+            <div class="handle"><span id="profileUsername">mori_user</span><span class="verified">✓</span></div>
+            <div class="bio" id="profileBio">簡單生活、影像筆記與溫柔觀察。</div>
+          </div>
+        </div>
+        <div class="stats">
+          <div class="stat"><b id="followersText">12.8K</b><span>粉絲</span></div>
+          <div class="stat"><b id="followingText">318</b><span>追蹤</span></div>
+          <div class="stat"><b id="unreadText">5</b><span>未讀私訊</span></div>
+        </div>
+      </div>
+
+      <div class="section-title">
+        <span>限時動態</span>
+        <button class="subtle" id="quickStoryBtn" type="button">新增＋</button>
+      </div>
+      <div class="stories" id="stories"></div>
+
+      <div class="section-title">
+        <span>照片動態</span>
+        <button class="subtle" id="autoAllCommentsBtn" type="button">全部補留言</button>
+      </div>
+      <div class="feed" id="feed"></div>
+    </section>
+
+    <section id="forumScreen" class="screen" aria-label="論壇">
+      <div class="forum-hero">
+        <h1 id="forumTitle">影像與生活研究論壇</h1>
+        <p id="forumDesc">偏學術、正經的討論版面。你可以自訂主題，發照片與內容，系統會用較正式的語氣自動生成回覆。</p>
+      </div>
+      <div class="section-title">
+        <span>最新討論</span>
+        <button class="subtle" id="quickForumBtn" type="button">發表＋</button>
+      </div>
+      <div class="forum-list" id="forumList"></div>
+    </section>
+
+    <section id="inboxScreen" class="screen" aria-label="私訊">
+      <div class="section-title">
+        <span>私訊收件匣</span>
+        <button class="subtle" id="markReadBtn" type="button">全部已讀</button>
+      </div>
+      <div class="inbox-list" id="inboxList"></div>
+    </section>
+
+    <section id="uploadScreen" class="screen" aria-label="上傳">
+      <div class="empty">
+        <h2 style="margin:0 0 8px;font-family:Georgia,serif;">建立新內容</h2>
+        <p style="margin:0 0 14px;line-height:1.6">可上傳照片、限時動態或論壇文章。帳號與外觀設定都在右側「後台」抽屜裡。</p>
+        <button id="openUploadCenterBtn" type="button">開啟上傳中心</button>
+      </div>
+    </section>
+
+    <nav class="tabs" aria-label="底部導覽">
+      <button class="tab active" data-screen="homeScreen" type="button"><span class="ico">⌂</span><span>首頁</span></button>
+      <button class="tab" data-screen="forumScreen" type="button"><span class="ico">◫</span><span>論壇</span></button>
+      <button class="tab" data-screen="uploadScreen" type="button"><span class="ico">＋</span><span>上傳</span></button>
+      <button class="tab" data-screen="inboxScreen" type="button"><span class="ico">✉</span><span>私訊</span></button>
+      <button class="tab" id="tabAdminBtn" type="button"><span class="ico">⚙</span><span>後台</span></button>
+    </nav>
+  </main>
+
+  <aside class="admin-drawer" id="adminDrawer" aria-label="後台設定">
+    <div class="admin-handle" id="adminHandle" role="button" tabindex="0" aria-label="打開或關閉後台">後台</div>
+    <div class="admin-content">
+      <div class="admin-head">
+        <h2>後台設定</h2>
+        <button class="ghost" id="closeAdminBtn" type="button">收合</button>
+      </div>
+      <div class="hint">這裡是所有可自行修改的地方，前台只保留瀏覽、上傳、留言與互動。</div>
+
+      <div class="admin-box">
+        <h3 style="margin:0 0 4px">帳號資料</h3>
+        <label for="setUsername">帳號名稱</label>
+        <input id="setUsername" placeholder="例如 mori_diary" />
+        <label for="setBio">個人簡介</label>
+        <textarea id="setBio" placeholder="輸入個人簡介"></textarea>
+        <div class="row">
+          <div>
+            <label for="setFollowers">粉絲人數</label>
+            <input id="setFollowers" type="number" min="0" step="1" />
+          </div>
+          <div>
+            <label for="setFollowing">追蹤人數</label>
+            <input id="setFollowing" type="number" min="0" step="1" />
+          </div>
+        </div>
+        <label for="setUnread">私訊未讀數字</label>
+        <input id="setUnread" type="number" min="0" step="1" />
+        <label for="setAvatar">上傳大頭貼</label>
+        <input id="setAvatar" type="file" accept="image/*" />
+        <img class="preview" id="avatarPreview" alt="大頭貼預覽" />
+        <button id="saveProfileBtn" type="button" style="margin-top:12px;width:100%">儲存帳號設定</button>
+      </div>
+
+      <div class="admin-box">
+        <h3 style="margin:0 0 4px">主介面與色系</h3>
+        <label for="setTheme">文青色系</label>
+        <select id="setTheme">
+          <option value="sage">鼠尾草綠</option>
+          <option value="latte">拿鐵米棕</option>
+          <option value="mist">霧藍灰</option>
+          <option value="rose">乾燥玫瑰</option>
+        </select>
+        <label for="setForumTitle">論壇主題名稱</label>
+        <input id="setForumTitle" placeholder="例如 影像與生活研究論壇" />
+        <label for="setForumDesc">論壇說明</label>
+        <textarea id="setForumDesc"></textarea>
+        <div class="switchline">
+          <div>
+            <b>自動補粉絲互 tag</b>
+            <div class="hint">留言與論壇回覆會自然出現 @帳號 的互動。</div>
+          </div>
+          <div class="switch" id="tagSwitch" role="switch" tabindex="0" aria-checked="true"></div>
+        </div>
+        <div class="switchline">
+          <div>
+            <b>加入正反兩面聲音</b>
+            <div class="hint">會模擬現實留言，有支持也有質疑，但不標註身分。</div>
+          </div>
+          <div class="switch on" id="realismSwitch" role="switch" tabindex="0" aria-checked="true"></div>
+        </div>
+        <button id="saveThemeBtn" type="button" style="width:100%">儲存介面設定</button>
+      </div>
+
+      <div class="admin-box">
+        <h3 style="margin:0 0 4px">資料管理</h3>
+        <div class="row">
+          <button class="ghost" id="exportBtn" type="button">匯出備份</button>
+          <button class="ghost" id="importBtn" type="button">匯入備份</button>
+        </div>
+        <input id="importFile" class="sr-only" type="file" accept="application/json" />
+        <button class="danger" id="resetBtn" type="button" style="width:100%;margin-top:10px">清空並恢復範例</button>
+        <p class="hint">資料會存在這台手機/瀏覽器的 localStorage。換裝置或清除瀏覽資料後需重新匯入。</p>
+      </div>
+    </div>
+  </aside>
+
+  <div class="modal" id="uploadModal" aria-hidden="true">
+    <div class="sheet">
+      <div class="sheet-head">
+        <h2>上傳中心</h2>
+        <button class="ghost" id="closeUploadBtn" type="button">關閉</button>
+      </div>
+      <div class="upload-tabs">
+        <button class="active" data-upload="post" type="button">照片</button>
+        <button data-upload="story" type="button">限動</button>
+        <button data-upload="forum" type="button">論壇</button>
+      </div>
+
+      <div id="uploadPostBox">
+        <label for="postFile">照片檔案</label>
+        <input id="postFile" type="file" accept="image/*" />
+        <img class="preview" id="postPreview" alt="照片預覽" />
+        <label for="postCaption">貼文文字</label>
+        <textarea id="postCaption" placeholder="寫一段照片說明，也可留空讓系統補一段簡短文案。"></textarea>
+        <button id="publishPostBtn" type="button" style="width:100%;margin-top:12px">發布照片</button>
+      </div>
+
+      <div id="uploadStoryBox" style="display:none">
+        <label for="storyFile">限時動態照片</label>
+        <input id="storyFile" type="file" accept="image/*" />
+        <img class="preview" id="storyPreview" alt="限動預覽" />
+        <div class="story-edit-wrap" id="storyEditWrap">
+          <img id="storyEditImage" alt="限動手繪預覽" />
+          <canvas id="storyEditCanvas"></canvas>
+        </div>
+        <div class="edit-tools" id="storyEditTools">
+          <input id="storyPenColor" type="color" value="#ffffff" aria-label="限動畫筆顏色" />
+          <button class="ghost" id="clearStoryEditBtn" type="button">清除筆跡</button>
+          <button id="applyStoryEditBtn" type="button">套用手繪</button>
+        </div>
+        <p class="hint">手繪與修改會在發布前套用；發布後只能觀看、回覆或刪除。</p>
+        <label for="storyText">限動文字</label>
+        <input id="storyText" placeholder="例如 今日散步筆記" />
+        <button id="publishStoryBtn" type="button" style="width:100%;margin-top:12px">發布限動</button>
+      </div>
+
+      <div id="uploadForumBox" style="display:none">
+        <label for="threadTitleInput">文章標題</label>
+        <input id="threadTitleInput" placeholder="例如 從日常影像看城市感知的微型變化" />
+        <label for="threadTopicInput">研究主題 / 關鍵字</label>
+        <input id="threadTopicInput" placeholder="例如 生活影像、地方感、社群互動" />
+        <label for="threadBodyInput">文章內容</label>
+        <textarea id="threadBodyInput" placeholder="以較正經的語氣輸入論壇內容。"></textarea>
+        <label for="threadFile">附圖</label>
+        <input id="threadFile" type="file" accept="image/*" />
+        <img class="preview" id="threadPreview" alt="論壇附圖預覽" />
+        <button id="publishThreadBtn" type="button" style="width:100%;margin-top:12px">發表論壇文章</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="storyModal" aria-hidden="true">
+    <div class="sheet story-view">
+      <div class="sheet-head" style="padding:12px 12px 0">
+        <div class="post-author">
+          <img class="avatar tiny" id="storyAvatar" alt="限動作者" />
+          <div>
+            <b id="storyHandle">mori_user ✓</b>
+            <span id="storyCaption" style="font-size:12px;color:#d8d0c6">限時動態</span>
+          </div>
+        </div>
+        <button class="ghost" id="closeStoryBtn" type="button">關閉</button>
+      </div>
+      <div class="story-canvas-wrap" id="storyCanvasWrap">
+        <img id="storyImage" alt="限時動態圖片" />
+        <canvas id="drawCanvas" style="display:none"></canvas>
+      </div>
+      <div class="story-tools" style="grid-template-columns:1fr auto">
+        <input id="storyReplyInput" placeholder="回覆限動……" />
+        <button class="ghost" id="sendStoryReplyBtn" type="button">送出回覆</button>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr;gap:8px;padding:0 10px 10px;background:#171512">
+        <button class="danger story-delete-btn" id="deleteStoryBtn" type="button">刪除這則限動</button>
+      </div>
+      <input id="penColor" class="sr-only" type="color" value="#ffffff" aria-label="畫筆顏色" />
+      <button id="saveDrawingBtn" class="sr-only" type="button">儲存筆跡</button>
+      <button id="clearDrawingBtn" class="sr-only" type="button">清除筆跡</button>
+      <div class="story-replies" id="storyReplies"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const $ = (s, root=document) => root.querySelector(s);
+    const $$ = (s, root=document) => [...root.querySelectorAll(s)];
+    const storageKey = "moriSocialStandaloneV1";
+
+    const names = ["miki_leaf","yun.research","ao_moon","haku_note","linlin_021","sora.reads","kei.field","nana.city","rue_archive","tomo.studio","min_flow","chi_observe"];
+    const tags = ["@miki_leaf","@yun.research","@ao_moon","@haku_note","@linlin_021","@sora.reads","@kei.field","@nana.city"];
+    const themes = {
+      sage:{brand:"#7f9b82", brand2:"#bca98f", bg:"#f7f4ef", soft:"#eee8de"},
+      latte:{brand:"#a9815a", brand2:"#d2bea5", bg:"#f8f1e8", soft:"#efe2d3"},
+      mist:{brand:"#72899a", brand2:"#b9c5c9", bg:"#f3f5f4", soft:"#e6ecec"},
+      rose:{brand:"#a57575", brand2:"#d8b8a7", bg:"#f8f0ed", soft:"#efe1dc"}
+    };
+
+    function svgData(title, sub, a="#7f9b82", b="#bca98f"){
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="900" viewBox="0 0 900 900">
+        <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${a}" offset="0"/><stop stop-color="${b}" offset="1"/></linearGradient></defs>
+        <rect width="900" height="900" fill="url(#g)"/>
+        <circle cx="700" cy="190" r="120" fill="rgba(255,255,255,.22)"/>
+        <circle cx="170" cy="720" r="180" fill="rgba(255,255,255,.14)"/>
+        <text x="70" y="430" font-family="Georgia, serif" font-size="70" fill="white">${title}</text>
+        <text x="74" y="500" font-family="Arial, sans-serif" font-size="32" fill="rgba(255,255,255,.86)">${sub}</text>
+      </svg>`;
+      return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    }
+
+    function defaultState(){
+      const avatar = svgData("M", "mori diary", "#7f9b82", "#d6c4aa");
+      return {
+        profile:{
+          username:"mori_diary",
+          bio:"簡單生活、影像筆記與溫柔觀察。",
+          avatar,
+          followers:12860,
+          following:318,
+          unread:5,
+          theme:"sage",
+          forumTitle:"影像與生活研究論壇",
+          forumDesc:"偏學術、正經的討論版面。你可以自訂主題，發照片與內容，系統會用較正式的語氣自動生成回覆。",
+          autoTags:true,
+          realism:true
+        },
+        posts:[
+          {
+            id:uid(),
+            image:svgData("Morning", "soft light / coffee / notes", "#88a083", "#d6bd98"),
+            caption:"晨光剛落在桌面上，整理一些生活裡細小但穩定的片段。",
+            smiles:1432,
+            createdAt:Date.now()-86400000,
+            comments:[
+              c("yun.research","這張的色溫好舒服，像是把早晨慢慢收起來。"),
+              c("ao_moon","@haku_note 你會喜歡這種安靜的構圖。"),
+              c("rue_archive","照片很乾淨，但如果陰影再多一點層次可能更有張力。")
+            ]
+          },
+          {
+            id:uid(),
+            image:svgData("City Walk", "field notes / afternoon", "#8297a3", "#c8b9a1"),
+            caption:"午後散步，城市的聲音在巷口變得很慢。",
+            smiles:986,
+            createdAt:Date.now()-3600000*9,
+            comments:[
+              c("kei.field","這種日常觀察很有地方感。"),
+              c("nana.city","@linlin_021 這篇像你上次說的城市邊界感。"),
+              c("min_flow","喜歡文字，但照片裁切有一點太滿。")
+            ]
+          }
+        ],
+        stories:[
+          {
+            id:uid(),
+            image:svgData("Story", "today's small note", "#9cad8a", "#c8aa8a"),
+            text:"今日散步筆記",
+            drawing:"",
+            createdAt:Date.now()-3600000,
+            replies:[c("miki_leaf","這個氛圍好像剛下過雨。"), c("tomo.studio","想看你畫在照片上的版本！")]
+          }
+        ],
+        threads:[
+          {
+            id:uid(),
+            title:"從日常影像看城市感知的微型變化",
+            topic:"生活影像、地方感、社群互動",
+            body:"本文嘗試討論日常影像如何透過重複觀看與留言互動，形成一種輕量但持續的地方感。影像不只記錄場景，也讓觀看者在評論與轉述中重新組織自身經驗。",
+            image:svgData("Forum", "visual culture notes", "#7f9b82", "#bca98f"),
+            createdAt:Date.now()-7200000,
+            replies:[
+              c("yun.research","此觀點與日常媒介研究有相當高的連結，可再補充觀看者如何透過 @kei.field 所說的路徑記憶形成共同語境。"),
+              c("haku_note","若能區分拍攝者意圖與留言者再詮釋，論述會更精確。"),
+              c("sora.reads","我認為這篇可延伸至平台介面如何影響情感勞動，尤其是限時動態的短週期互動。")
+            ]
+          }
+        ],
+        inbox:[
+          msg("miki_leaf","剛剛看到你的限動，好喜歡那種安靜的筆觸。",true),
+          msg("yun.research","論壇那篇如果要延伸，我可以幫你補兩個參考方向。",true),
+          msg("ao_moon","@haku_note 說你今天那張照片很像雜誌內頁。",false),
+          msg("nana.city","有空可以分享你怎麼調色嗎？",true),
+          msg("rue_archive","我覺得新排版比之前清楚很多。",false)
+        ]
+      };
+    }
+
+    let state = load();
+    let uploadMode = "post";
+    let currentStoryId = null;
+    let postImageData = "";
+    let storyImageData = "";
+    let threadImageData = "";
+    let avatarImageData = "";
+    let drawing = {active:false, ctx:null};
+
+    function uid(){ return "id_" + Math.random().toString(36).slice(2) + Date.now().toString(36); }
+    function c(author, text){ return {author, text, at:Date.now()}; }
+    function msg(author, text, unread){ return {id:uid(), author, text, unread, at:Date.now()-Math.floor(Math.random()*80000000)}; }
+    function load(){
+      try{
+        const saved = JSON.parse(localStorage.getItem(storageKey));
+        return saved && saved.profile ? saved : defaultState();
+      }catch(e){ return defaultState(); }
+    }
+    function save(){ localStorage.setItem(storageKey, JSON.stringify(state)); }
+    function fmt(n){
+      n = Number(n || 0);
+      if(n >= 1000000) return (n/1000000).toFixed(n%1000000 ? 1 : 0) + "M";
+      if(n >= 1000) return (n/1000).toFixed(n%1000 ? 1 : 0) + "K";
+      return String(n);
+    }
+    function esc(str=""){
+      return String(str).replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[s]));
+    }
+    function toast(text){
+      const t = $("#toast");
+      t.textContent = text;
+      t.classList.add("show");
+      clearTimeout(t._timer);
+      t._timer = setTimeout(()=>t.classList.remove("show"), 1800);
+    }
+    function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+    function maybeTag(){
+      if(!state.profile.autoTags || Math.random() < .45) return "";
+      return " " + pick(tags);
+    }
+    function relative(t){
+      const d = Math.max(1, Math.floor((Date.now()-t)/60000));
+      if(d < 60) return d + " 分鐘前";
+      if(d < 1440) return Math.floor(d/60) + " 小時前";
+      return Math.floor(d/1440) + " 天前";
+    }
+
+    function applyTheme(){
+      const p = state.profile;
+      const th = themes[p.theme] || themes.sage;
+      document.documentElement.style.setProperty("--brand", th.brand);
+      document.documentElement.style.setProperty("--brand-2", th.brand2);
+      document.documentElement.style.setProperty("--bg", th.bg);
+      document.documentElement.style.setProperty("--soft", th.soft);
+    }
+
+    function render(){
+      applyTheme();
+      renderProfile();
+      renderStories();
+      renderFeed();
+      renderForum();
+      renderInbox();
+      syncAdminForm();
+      save();
+    }
+
+    function renderProfile(){
+      const p = state.profile;
+      $("#profileAvatar").src = p.avatar;
+      $("#profileUsername").textContent = p.username;
+      $("#profileBio").textContent = p.bio || "尚未設定簡介。";
+      $("#followersText").textContent = fmt(p.followers);
+      $("#followingText").textContent = fmt(p.following);
+      $("#unreadText").textContent = fmt(p.unread);
+      $("#topUnread").textContent = p.unread;
+      $("#forumTitle").textContent = p.forumTitle || "論壇";
+      $("#forumDesc").textContent = p.forumDesc || "";
+    }
+
+    function renderStories(){
+      const wrap = $("#stories");
+      wrap.innerHTML = "";
+      const add = document.createElement("div");
+      add.className = "story";
+      add.innerHTML = `<div class="story-ring"><img alt="新增限動" src="${state.profile.avatar}"></div><span class="story-name">新增</span>`;
+      add.addEventListener("click", openUploadStory);
+      wrap.appendChild(add);
+
+      state.stories.slice().reverse().forEach(story => {
+        const div = document.createElement("div");
+        div.className = "story";
+        div.innerHTML = `<div class="story-ring"><img alt="${esc(story.text || "限動")}" src="${story.image}"></div><span class="story-name">${esc(story.text || state.profile.username)}</span>`;
+        div.addEventListener("click", () => openStory(story.id));
+        wrap.appendChild(div);
+      });
+    }
+
+    function renderFeed(){
+      const feed = $("#feed");
+      if(!state.posts.length){
+        feed.innerHTML = `<div class="empty">尚未有照片動態，按「上傳」開始建立第一篇。</div>`;
+        return;
+      }
+      feed.innerHTML = "";
+      state.posts.slice().reverse().forEach(post => {
+        const card = document.createElement("article");
+        card.className = "post";
+        card.innerHTML = `
+          <div class="post-head">
+            <div class="post-author">
+              <img class="avatar small" src="${state.profile.avatar}" alt="作者大頭貼">
+              <div class="meta">
+                <b>${esc(state.profile.username)} <span class="verified">✓</span></b>
+                <span>${relative(post.createdAt)}</span>
+              </div>
+            </div>
+            <button class="subtle" data-more="${post.id}" type="button">•••</button>
+          </div>
+          <img class="post-img" src="${post.image}" alt="貼文照片">
+          <div class="post-body">
+            <div class="actions">
+              <button class="smile-btn" data-smile="${post.id}" type="button">🙂</button>
+              <span class="count">${fmt(post.smiles)} 個微笑</span>
+              <button class="ghost" data-generate="${post.id}" type="button">自動留言</button>
+              <button class="post-delete-btn" data-delete-post="${post.id}" type="button">刪除照片</button>
+            </div>
+            <div class="caption"><b>${esc(state.profile.username)}</b>${esc(post.caption || "沒有填寫文字。")}</div>
+            <div class="comments" data-comments="${post.id}">
+              ${post.comments.map(renderComment).join("")}
+            </div>
+            <div class="comment-form">
+              <input data-comment-input="${post.id}" placeholder="新增留言……">
+              <button data-comment-send="${post.id}" type="button">送出</button>
+            </div>
+          </div>
+        `;
+        feed.appendChild(card);
+      });
+      bindPostButtons();
+    }
+
+    function renderComment(comment){
+      return `<div class="comment"><b>${esc(comment.author)}</b>${linkTags(esc(comment.text))} <small>${relative(comment.at)}</small></div>`;
+    }
+
+    function linkTags(text){
+      return text.replace(/@[\w.\-_\u4e00-\u9fa5]+/g, m => `<b style="color:var(--brand)">${m}</b>`);
+    }
+
+    function bindPostButtons(){
+      $$("[data-smile]").forEach(btn => btn.addEventListener("click", () => {
+        const p = state.posts.find(x => x.id === btn.dataset.smile);
+        if(!p) return;
+        p.smiles += 1;
+        renderFeed();
+        toast("已送出一個微笑 🙂");
+      }));
+      $$("[data-generate]").forEach(btn => btn.addEventListener("click", async () => {
+        const p = state.posts.find(x => x.id === btn.dataset.generate);
+        if(!p) return;
+        const generated = await generateImageComments(p.image, p.caption, 3);
+        p.comments.push(...generated);
+        renderFeed();
+        toast("已根據照片補上模擬留言");
+      }));
+      $$("[data-comment-send]").forEach(btn => btn.addEventListener("click", () => {
+        const id = btn.dataset.commentSend;
+        const input = $(`[data-comment-input="${CSS.escape(id)}"]`);
+        const val = input.value.trim();
+        if(!val){ toast("先輸入留言內容"); return; }
+        const p = state.posts.find(x => x.id === id);
+        p.comments.push(c(state.profile.username, val));
+        input.value = "";
+        renderFeed();
+      }));
+      $$('[data-delete-post], [data-more]').forEach(btn => btn.addEventListener("click", () => {
+        const id = btn.dataset.deletePost || btn.dataset.more;
+        const p = state.posts.find(x => x.id === id);
+        if(!p) return;
+        const ok = confirm("要刪除這篇照片動態嗎？");
+        if(ok){
+          state.posts = state.posts.filter(x => x.id !== p.id);
+          render();
+          toast("已刪除照片動態");
+        }
+      }));
+    }
+
+    function renderForum(){
+      const list = $("#forumList");
+      if(!state.threads.length){
+        list.innerHTML = `<div class="empty">尚未有論壇文章，按「發表＋」建立第一篇。</div>`;
+        return;
+      }
+      list.innerHTML = "";
+      state.threads.slice().reverse().forEach(thread => {
+        const article = document.createElement("article");
+        article.className = "thread";
+        article.innerHTML = `
+          <div class="thread-head">
+            <h2 class="thread-title">${esc(thread.title)}</h2>
+            <div class="thread-meta">作者 ${esc(state.profile.username)} ✓ · ${relative(thread.createdAt)} · 關鍵字：${esc(thread.topic || "未設定")}</div>
+          </div>
+          <div class="thread-body">
+            <div class="abstract"><b>摘要：</b>${esc(makeAbstract(thread.body))}</div>
+            ${thread.image ? `<img src="${thread.image}" alt="論壇附圖">` : ""}
+            <p>${esc(thread.body || "尚未填寫文章內容。")}</p>
+            <div class="actions">
+              <button class="ghost" data-thread-reply="${thread.id}" type="button">自動生成學術回覆</button>
+              <button class="ghost" data-thread-delete="${thread.id}" type="button">刪除</button>
+            </div>
+          </div>
+          <div class="replies">
+            ${thread.replies.map(r => `<div class="reply"><b>${esc(r.author)}</b>${linkTags(esc(r.text))}<br><small style="color:var(--muted)">${relative(r.at)}</small></div>`).join("")}
+            <div class="comment-form">
+              <input data-thread-input="${thread.id}" placeholder="新增論壇回覆……">
+              <button data-thread-send="${thread.id}" type="button">送出</button>
+            </div>
+          </div>
+        `;
+        list.appendChild(article);
+      });
+      bindForumButtons();
+    }
+
+    function makeAbstract(body=""){
+      const clean = String(body).trim();
+      if(!clean) return "本文尚未提供摘要內容，建議補充研究動機、觀察材料與初步結論。";
+      if(clean.length <= 86) return clean;
+      return clean.slice(0,86) + "……";
+    }
+
+    function bindForumButtons(){
+      $$("[data-thread-reply]").forEach(btn => btn.addEventListener("click", () => {
+        const t = state.threads.find(x => x.id === btn.dataset.threadReply);
+        t.replies.push(...generateForumReplies(t, 3));
+        renderForum();
+        toast("已生成較學術的回覆");
+      }));
+      $$("[data-thread-send]").forEach(btn => btn.addEventListener("click", () => {
+        const id = btn.dataset.threadSend;
+        const input = $(`[data-thread-input="${CSS.escape(id)}"]`);
+        const val = input.value.trim();
+        if(!val){ toast("先輸入回覆內容"); return; }
+        const t = state.threads.find(x => x.id === id);
+        t.replies.push(c(state.profile.username, val));
+        input.value = "";
+        renderForum();
+      }));
+      $$("[data-thread-delete]").forEach(btn => btn.addEventListener("click", () => {
+        if(confirm("確定刪除這篇論壇文章？")){
+          state.threads = state.threads.filter(x => x.id !== btn.dataset.threadDelete);
+          render();
+          toast("已刪除論壇文章");
+        }
+      }));
+    }
+
+    function renderInbox(){
+      const list = $("#inboxList");
+      list.innerHTML = state.inbox.map(m => `
+        <div class="message">
+          <img class="avatar small" src="${svgData(m.author.slice(0,1).toUpperCase(), "message", "#8a927d", "#c5b29b")}" alt="">
+          <div class="message-body">
+            <b>${esc(m.author)} ${m.unread ? '<span class="unread-dot"></span>' : ''}</b>
+            <p>${linkTags(esc(m.text))}</p>
+          </div>
+        </div>
+      `).join("") || `<div class="empty">目前沒有私訊。</div>`;
+    }
+
+    function openUpload(mode="post"){
+      uploadMode = mode;
+      $("#uploadModal").classList.add("show");
+      $("#uploadModal").setAttribute("aria-hidden","false");
+      setUploadMode(mode);
+    }
+    function closeUpload(){
+      $("#uploadModal").classList.remove("show");
+      $("#uploadModal").setAttribute("aria-hidden","true");
+    }
+    function setUploadMode(mode){
+      uploadMode = mode;
+      $$(".upload-tabs button").forEach(b => b.classList.toggle("active", b.dataset.upload === mode));
+      $("#uploadPostBox").style.display = mode === "post" ? "" : "none";
+      $("#uploadStoryBox").style.display = mode === "story" ? "" : "none";
+      $("#uploadForumBox").style.display = mode === "forum" ? "" : "none";
+    }
+    function openUploadStory(){ openUpload("story"); }
+    function openUploadForum(){ openUpload("forum"); }
+
+    function readFile(file, cb){
+      if(!file) return;
+      const reader = new FileReader();
+      reader.onload = () => cb(reader.result);
+      reader.readAsDataURL(file);
+    }
+    function setPreview(img, data){
+      img.src = data;
+      img.style.display = "block";
+    }
+
+
+    let storyEditDirty = false;
+    let storyEditDrawing = {active:false, ctx:null};
+
+    function setupStoryEditor(data){
+      const wrap = $("#storyEditWrap");
+      const img = $("#storyEditImage");
+      wrap.classList.add("show");
+      $("#storyEditTools").classList.add("show");
+      img.onload = () => setTimeout(resizeStoryEditCanvas, 40);
+      img.src = data;
+      storyEditDirty = false;
+    }
+
+    function resizeStoryEditCanvas(){
+      const canvas = $("#storyEditCanvas");
+      const wrap = $("#storyEditWrap");
+      if(!canvas || !wrap || !wrap.classList.contains("show")) return;
+      const rect = wrap.getBoundingClientRect();
+      const ratio = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.floor(rect.width * ratio));
+      canvas.height = Math.max(1, Math.floor(rect.height * ratio));
+      canvas.style.width = rect.width + "px";
+      canvas.style.height = rect.height + "px";
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(ratio,0,0,ratio,0,0);
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.lineWidth = 4;
+      storyEditDrawing.ctx = ctx;
+    }
+
+    function storyEditPos(e){
+      const canvas = $("#storyEditCanvas");
+      const r = canvas.getBoundingClientRect();
+      const p = e.touches ? e.touches[0] : e;
+      return {x:p.clientX - r.left, y:p.clientY - r.top};
+    }
+
+    function startStoryEditDraw(e){
+      if(!storyImageData) return;
+      e.preventDefault();
+      storyEditDrawing.active = true;
+      storyEditDirty = true;
+      const p = storyEditPos(e);
+      storyEditDrawing.ctx.strokeStyle = $("#storyPenColor").value;
+      storyEditDrawing.ctx.beginPath();
+      storyEditDrawing.ctx.moveTo(p.x, p.y);
+    }
+
+    function moveStoryEditDraw(e){
+      if(!storyEditDrawing.active) return;
+      e.preventDefault();
+      const p = storyEditPos(e);
+      storyEditDrawing.ctx.lineTo(p.x, p.y);
+      storyEditDrawing.ctx.stroke();
+    }
+
+    function endStoryEditDraw(){ storyEditDrawing.active = false; }
+
+    function clearStoryEdit(){
+      const canvas = $("#storyEditCanvas");
+      if(!canvas || !storyEditDrawing.ctx) return;
+      const rect = canvas.getBoundingClientRect();
+      storyEditDrawing.ctx.clearRect(0,0,rect.width,rect.height);
+      storyEditDirty = false;
+      toast("已清除發布前筆跡");
+    }
+
+    function mergeStoryEditIfNeeded(baseData){
+      return new Promise(resolve => {
+        if(!storyEditDirty){ resolve(baseData); return; }
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          canvas.width = img.naturalWidth || img.width;
+          canvas.height = img.naturalHeight || img.height;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const editCanvas = $("#storyEditCanvas");
+          if(editCanvas) ctx.drawImage(editCanvas, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL("image/png"));
+        };
+        img.onerror = () => resolve(baseData);
+        img.src = baseData;
+      });
+    }
+
+    async function applyStoryEdit(){
+      if(!storyImageData){ toast("先選一張限動照片"); return; }
+      storyImageData = await mergeStoryEditIfNeeded(storyImageData);
+      setPreview($("#storyPreview"), storyImageData);
+      setupStoryEditor(storyImageData);
+      const canvas = $("#storyEditCanvas");
+      setTimeout(() => {
+        if(storyEditDrawing.ctx && canvas){
+          const rect = canvas.getBoundingClientRect();
+          storyEditDrawing.ctx.clearRect(0,0,rect.width,rect.height);
+        }
+        storyEditDirty = false;
+      }, 60);
+      toast("已套用到發布照片");
+    }
+
+    function resetStoryEditor(){
+      storyEditDirty = false;
+      $("#storyEditWrap").classList.remove("show");
+      $("#storyEditTools").classList.remove("show");
+      const canvas = $("#storyEditCanvas");
+      if(canvas && storyEditDrawing.ctx){
+        const rect = canvas.getBoundingClientRect();
+        storyEditDrawing.ctx.clearRect(0,0,rect.width,rect.height);
+      }
+    }
+
+    async function publishPost(){
+      const img = postImageData || svgData("Photo", "uploaded moment", themes[state.profile.theme].brand, themes[state.profile.theme].brand2);
+      const caption = $("#postCaption").value.trim() || "分享一段剛剛好的日常切片。";
+      const post = {id:uid(), image:img, caption, smiles:Math.floor(120 + Math.random()*1800), createdAt:Date.now(), comments:[]};
+      post.comments = await generateImageComments(img, caption, 4);
+      state.posts.push(post);
+      postImageData = "";
+      $("#postFile").value = "";
+      $("#postCaption").value = "";
+      $("#postPreview").style.display = "none";
+      closeUpload();
+      showScreen("homeScreen");
+      render();
+      toast("照片已發布");
+    }
+
+    async function publishStory(){
+      const base = storyImageData || svgData("Story", "new update", themes[state.profile.theme].brand, themes[state.profile.theme].brand2);
+      const img = await mergeStoryEditIfNeeded(base);
+      const text = $("#storyText").value.trim() || "新的限時動態";
+      const replies = await generateImageComments(img, text, 2);
+      state.stories.push({id:uid(), image:img, text, drawing:"", createdAt:Date.now(), replies});
+      storyImageData = "";
+      resetStoryEditor();
+      $("#storyFile").value = "";
+      $("#storyText").value = "";
+      $("#storyPreview").style.display = "none";
+      closeUpload();
+      showScreen("homeScreen");
+      render();
+      toast("限時動態已發布");
+    }
+
+    function publishThread(){
+      const title = $("#threadTitleInput").value.trim() || "未命名研究筆記";
+      const topic = $("#threadTopicInput").value.trim() || "日常觀察、影像文化";
+      const body = $("#threadBodyInput").value.trim() || "本文記錄一項初步觀察：社群平台中的影像、文字與回覆，會共同形成一種可被追蹤的生活敘事。";
+      const thread = {
+        id:uid(),
+        title, topic, body,
+        image:threadImageData,
+        createdAt:Date.now(),
+        replies:generateForumReplies({title,topic,body}, 4)
+      };
+      state.threads.push(thread);
+      threadImageData = "";
+      $("#threadTitleInput").value = "";
+      $("#threadTopicInput").value = "";
+      $("#threadBodyInput").value = "";
+      $("#threadFile").value = "";
+      $("#threadPreview").style.display = "none";
+      closeUpload();
+      showScreen("forumScreen");
+      render();
+      toast("論壇文章已發表");
+    }
+
+    function generateForumReplies(thread, count=3){
+      const topic = thread.topic || thread.title || "此主題";
+      const supportive = [
+        `這篇對「${topic}」的界定相當清楚，尤其能把個人經驗放回平台互動脈絡中討論${maybeTag()}。`,
+        `若從方法論來看，本文可進一步加入對留言語氣與互動頻率的分類，會使論證更完整。`,
+        `我同意作者對日常材料的重視，這些看似微小的照片與文字，其實能構成穩定的觀察樣本${maybeTag()}。`,
+        `此處的討論可和媒介考古或視覺文化研究銜接，特別是影像如何被重複觀看與再詮釋。`
+      ];
+      const critical = [
+        `文章的問題意識不錯，但目前樣本來源仍偏單一，若要提高說服力，建議補充比較組。`,
+        `我會想看到更明確的概念定義，否則「生活感」可能過於寬泛而不易被分析。`,
+        `論述方向是成立的，不過部分結論仍像個人感受，若能加入訪談或留言編碼會更穩健。`
+      ];
+      const pool = state.profile.realism ? supportive.concat(critical) : supportive;
+      return Array.from({length:count}, () => c(pick(names), pick(pool)));
+    }
+
+    async function analyzeImage(dataUrl){
+      return new Promise(resolve => {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => {
+          try{
+            const canvas = document.createElement("canvas");
+            const size = 48;
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext("2d", {willReadFrequently:true});
+            ctx.drawImage(img, 0, 0, size, size);
+            const d = ctx.getImageData(0,0,size,size).data;
+            let r=0,g=0,b=0, bright=0, sat=0, samples=0;
+            for(let i=0;i<d.length;i+=16){
+              const rr=d[i], gg=d[i+1], bb=d[i+2];
+              r+=rr; g+=gg; b+=bb;
+              const max=Math.max(rr,gg,bb), min=Math.min(rr,gg,bb);
+              bright+=(max+min)/2;
+              sat+=max===0?0:(max-min)/max;
+              samples++;
+            }
+            r/=samples; g/=samples; b/=samples; bright/=samples; sat/=samples;
+            const tone = bright > 185 ? "明亮" : bright < 95 ? "低光" : "柔和";
+            const color = g>r && g>b ? "偏綠" : b>r && b>g ? "偏藍" : r>g && r>b ? "偏暖" : "中性色";
+            resolve({tone,color,sat});
+          }catch(e){ resolve({tone:"柔和", color:"中性色", sat:.3}); }
+        };
+        img.onerror = () => resolve({tone:"柔和", color:"中性色", sat:.3});
+        img.src = dataUrl;
+      });
+    }
+
+    async function generateImageComments(img, caption="", count=3){
+      const info = await analyzeImage(img);
+      const base = [
+        `這張${info.tone}的光線很自然，整體${info.color}的色調讓畫面安靜下來${maybeTag()}。`,
+        `構圖很像生活筆記，不用太滿就有故事感。`,
+        `喜歡這種不刻意的氛圍，感覺是剛好被看見的一瞬間${maybeTag()}。`,
+        `文字和照片搭在一起很順，像一段被慢慢保存的日常。`,
+        `這張可以再多放一點空白，現在已經很好，但留白會讓呼吸感更明顯。`,
+        `我覺得色調很有辨識度，滑到會停下來看。`
+      ];
+      const realism = [
+        `老實說這張好看，但有點太像常見模板，下一張可以試試更明確的主題。`,
+        `氛圍是舒服的，不過如果對焦再穩一點會更完整。`,
+        `留言都在誇，但我反而想看更真實一點的未修版本。`
+      ];
+      const pool = state.profile.realism ? base.concat(realism) : base;
+      const result = [];
+      for(let i=0;i<count;i++) result.push(c(pick(names), pick(pool)));
+      return result;
+    }
+
+    function openStory(id){
+      const story = state.stories.find(s => s.id === id);
+      if(!story) return;
+      currentStoryId = id;
+      $("#storyImage").src = story.image;
+      $("#storyAvatar").src = state.profile.avatar;
+      $("#storyHandle").innerHTML = `${esc(state.profile.username)} <span class="verified">✓</span>`;
+      $("#storyCaption").textContent = story.text || "限時動態";
+      renderStoryReplies(story);
+      $("#storyModal").classList.add("show");
+      $("#storyModal").setAttribute("aria-hidden","false");
+      // 發布後的限動只提供觀看、回覆與刪除；手繪需在上傳發布前完成。
+    }
+    function closeStory(){
+      $("#storyModal").classList.remove("show");
+      $("#storyModal").setAttribute("aria-hidden","true");
+      currentStoryId = null;
+    }
+    function renderStoryReplies(story){
+      $("#storyReplies").innerHTML = story.replies.map(r => `<div><b>${esc(r.author)}</b> ${linkTags(esc(r.text))}</div>`).join("") || `<div>還沒有回覆。</div>`;
+    }
+    function setupCanvas(saved){
+      const canvas = $("#drawCanvas");
+      const wrap = $("#storyCanvasWrap");
+      const rect = wrap.getBoundingClientRect();
+      const ratio = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.floor(rect.width * ratio));
+      canvas.height = Math.max(1, Math.floor(rect.height * ratio));
+      canvas.style.width = rect.width + "px";
+      canvas.style.height = rect.height + "px";
+      const ctx = canvas.getContext("2d");
+      ctx.scale(ratio, ratio);
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.lineWidth = 4;
+      drawing.ctx = ctx;
+      ctx.clearRect(0,0,rect.width,rect.height);
+      if(saved){
+        const img = new Image();
+        img.onload = () => ctx.drawImage(img, 0, 0, rect.width, rect.height);
+        img.src = saved;
+      }
+    }
+    function pos(e){
+      const canvas = $("#drawCanvas");
+      const r = canvas.getBoundingClientRect();
+      const p = e.touches ? e.touches[0] : e;
+      return {x:p.clientX - r.left, y:p.clientY - r.top};
+    }
+    function startDraw(e){
+      e.preventDefault();
+      drawing.active = true;
+      const p = pos(e);
+      drawing.ctx.strokeStyle = $("#penColor").value;
+      drawing.ctx.beginPath();
+      drawing.ctx.moveTo(p.x, p.y);
+    }
+    function moveDraw(e){
+      if(!drawing.active) return;
+      e.preventDefault();
+      const p = pos(e);
+      drawing.ctx.lineTo(p.x, p.y);
+      drawing.ctx.stroke();
+    }
+    function endDraw(){ drawing.active = false; }
+    function saveDrawing(){
+      const s = state.stories.find(x => x.id === currentStoryId);
+      if(!s) return;
+      s.drawing = $("#drawCanvas").toDataURL("image/png");
+      save();
+      toast("筆跡已儲存到這則限動");
+    }
+    function clearDrawing(){
+      const canvas = $("#drawCanvas");
+      const rect = canvas.getBoundingClientRect();
+      drawing.ctx.clearRect(0,0,rect.width,rect.height);
+      const s = state.stories.find(x => x.id === currentStoryId);
+      if(s) s.drawing = "";
+      save();
+      toast("筆跡已清除");
+    }
+
+    function showScreen(id){
+      $$(".screen").forEach(s => s.classList.toggle("active", s.id === id));
+      $$(".tab").forEach(t => t.classList.toggle("active", t.dataset.screen === id));
+      window.scrollTo({top:0, behavior:"smooth"});
+    }
+
+    function syncAdminForm(){
+      const p = state.profile;
+      $("#setUsername").value = p.username;
+      $("#setBio").value = p.bio;
+      $("#setFollowers").value = p.followers;
+      $("#setFollowing").value = p.following;
+      $("#setUnread").value = p.unread;
+      $("#setTheme").value = p.theme;
+      $("#setForumTitle").value = p.forumTitle;
+      $("#setForumDesc").value = p.forumDesc;
+      $("#tagSwitch").classList.toggle("on", !!p.autoTags);
+      $("#tagSwitch").setAttribute("aria-checked", !!p.autoTags);
+      $("#realismSwitch").classList.toggle("on", !!p.realism);
+      $("#realismSwitch").setAttribute("aria-checked", !!p.realism);
+      $("#avatarPreview").src = p.avatar;
+      $("#avatarPreview").style.display = "block";
+    }
+
+    function saveProfile(){
+      const p = state.profile;
+      p.username = $("#setUsername").value.trim() || "mori_user";
+      p.bio = $("#setBio").value.trim();
+      p.followers = Math.max(0, parseInt($("#setFollowers").value || "0", 10));
+      p.following = Math.max(0, parseInt($("#setFollowing").value || "0", 10));
+      p.unread = Math.max(0, parseInt($("#setUnread").value || "0", 10));
+      if(avatarImageData) p.avatar = avatarImageData;
+      avatarImageData = "";
+      render();
+      toast("帳號設定已儲存");
+    }
+
+    function saveTheme(){
+      const p = state.profile;
+      p.theme = $("#setTheme").value;
+      p.forumTitle = $("#setForumTitle").value.trim() || "影像與生活研究論壇";
+      p.forumDesc = $("#setForumDesc").value.trim();
+      p.autoTags = $("#tagSwitch").classList.contains("on");
+      p.realism = $("#realismSwitch").classList.contains("on");
+      render();
+      toast("介面設定已儲存");
+    }
+
+    function toggleSwitch(el){
+      el.classList.toggle("on");
+      el.setAttribute("aria-checked", el.classList.contains("on"));
+    }
+
+    function exportData(){
+      const blob = new Blob([JSON.stringify(state, null, 2)], {type:"application/json"});
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "mori-social-backup.json";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(a.href);
+      toast("已匯出備份");
+    }
+
+    function importData(file){
+      if(!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try{
+          const imported = JSON.parse(reader.result);
+          if(!imported.profile) throw new Error("bad data");
+          state = imported;
+          render();
+          toast("已匯入備份");
+        }catch(e){
+          alert("匯入失敗：請確認是本工具匯出的 JSON 備份。");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function bind(){
+      $$(".tab[data-screen]").forEach(tab => tab.addEventListener("click", () => showScreen(tab.dataset.screen)));
+      $("#topDmBtn").addEventListener("click", () => showScreen("inboxScreen"));
+      $("#tabAdminBtn").addEventListener("click", () => $("#adminDrawer").classList.toggle("open"));
+      $("#adminHandle").addEventListener("click", () => $("#adminDrawer").classList.toggle("open"));
+      $("#adminHandle").addEventListener("keydown", e => { if(e.key === "Enter" || e.key === " ") $("#adminDrawer").classList.toggle("open"); });
+      $("#closeAdminBtn").addEventListener("click", () => $("#adminDrawer").classList.remove("open"));
+
+      $("#openUploadCenterBtn").addEventListener("click", () => openUpload("post"));
+      $("#quickStoryBtn").addEventListener("click", openUploadStory);
+      $("#quickForumBtn").addEventListener("click", openUploadForum);
+      $("#closeUploadBtn").addEventListener("click", closeUpload);
+      $("#uploadModal").addEventListener("click", e => { if(e.target.id === "uploadModal") closeUpload(); });
+      $$(".upload-tabs button").forEach(b => b.addEventListener("click", () => setUploadMode(b.dataset.upload)));
+      $("#publishPostBtn").addEventListener("click", publishPost);
+      $("#publishStoryBtn").addEventListener("click", publishStory);
+      $("#publishThreadBtn").addEventListener("click", publishThread);
+
+      $("#postFile").addEventListener("change", e => readFile(e.target.files[0], data => { postImageData = data; setPreview($("#postPreview"), data); }));
+      $("#storyFile").addEventListener("change", e => readFile(e.target.files[0], data => { storyImageData = data; setPreview($("#storyPreview"), data); setupStoryEditor(data); }));
+      $("#threadFile").addEventListener("change", e => readFile(e.target.files[0], data => { threadImageData = data; setPreview($("#threadPreview"), data); }));
+      $("#setAvatar").addEventListener("change", e => readFile(e.target.files[0], data => { avatarImageData = data; setPreview($("#avatarPreview"), data); }));
+
+      $("#clearStoryEditBtn").addEventListener("click", clearStoryEdit);
+      $("#applyStoryEditBtn").addEventListener("click", applyStoryEdit);
+      const storyEditCanvas = $("#storyEditCanvas");
+      storyEditCanvas.addEventListener("mousedown", startStoryEditDraw);
+      storyEditCanvas.addEventListener("mousemove", moveStoryEditDraw);
+      window.addEventListener("mouseup", endStoryEditDraw);
+      storyEditCanvas.addEventListener("touchstart", startStoryEditDraw, {passive:false});
+      storyEditCanvas.addEventListener("touchmove", moveStoryEditDraw, {passive:false});
+      storyEditCanvas.addEventListener("touchend", endStoryEditDraw);
+
+      $("#saveProfileBtn").addEventListener("click", saveProfile);
+      $("#saveThemeBtn").addEventListener("click", saveTheme);
+      $("#tagSwitch").addEventListener("click", () => toggleSwitch($("#tagSwitch")));
+      $("#realismSwitch").addEventListener("click", () => toggleSwitch($("#realismSwitch")));
+      $("#tagSwitch").addEventListener("keydown", e => { if(e.key === "Enter" || e.key === " ") toggleSwitch($("#tagSwitch")); });
+      $("#realismSwitch").addEventListener("keydown", e => { if(e.key === "Enter" || e.key === " ") toggleSwitch($("#realismSwitch")); });
+      $("#exportBtn").addEventListener("click", exportData);
+      $("#importBtn").addEventListener("click", () => $("#importFile").click());
+      $("#importFile").addEventListener("change", e => importData(e.target.files[0]));
+      $("#resetBtn").addEventListener("click", () => {
+        if(confirm("確定要清空目前資料並恢復範例？")){
+          state = defaultState();
+          render();
+          toast("已恢復範例資料");
+        }
+      });
+
+      $("#markReadBtn").addEventListener("click", () => {
+        state.inbox.forEach(m => m.unread = false);
+        state.profile.unread = 0;
+        render();
+        toast("私訊已全部標記為已讀");
+      });
+
+      $("#autoAllCommentsBtn").addEventListener("click", async () => {
+        for(const p of state.posts){
+          const add = await generateImageComments(p.image, p.caption, 2);
+          p.comments.push(...add);
+        }
+        renderFeed();
+        save();
+        toast("已替所有貼文補留言");
+      });
+
+      $("#deleteStoryBtn").addEventListener("click", () => {
+        const s = state.stories.find(x => x.id === currentStoryId);
+        if(!s) return;
+        if(confirm("要刪除這則限時動態嗎？")){
+          state.stories = state.stories.filter(x => x.id !== currentStoryId);
+          closeStory();
+          render();
+          toast("已刪除限時動態");
+        }
+      });
+      $("#closeStoryBtn").addEventListener("click", closeStory);
+      $("#storyModal").addEventListener("click", e => { if(e.target.id === "storyModal") closeStory(); });
+      $("#saveDrawingBtn").addEventListener("click", saveDrawing);
+      $("#clearDrawingBtn").addEventListener("click", clearDrawing);
+      $("#sendStoryReplyBtn").addEventListener("click", () => {
+        const text = $("#storyReplyInput").value.trim();
+        if(!text){ toast("先輸入限動回覆"); return; }
+        const s = state.stories.find(x => x.id === currentStoryId);
+        if(s){
+          s.replies.push(c(state.profile.username, text));
+          $("#storyReplyInput").value = "";
+          renderStoryReplies(s);
+          save();
+          toast("已送出限動回覆");
+        }
+      });
+
+      const canvas = $("#drawCanvas");
+      canvas.addEventListener("mousedown", startDraw);
+      canvas.addEventListener("mousemove", moveDraw);
+      window.addEventListener("mouseup", endDraw);
+      canvas.addEventListener("touchstart", startDraw, {passive:false});
+      canvas.addEventListener("touchmove", moveDraw, {passive:false});
+      canvas.addEventListener("touchend", endDraw);
+      window.addEventListener("resize", () => {
+        if($("#storyEditWrap").classList.contains("show")) resizeStoryEditCanvas();
+      });
+    }
+
+    bind();
+    render();
+  </script>
+</body>
+</html>
